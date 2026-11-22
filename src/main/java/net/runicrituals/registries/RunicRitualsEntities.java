@@ -17,7 +17,15 @@ public class RunicRitualsEntities {
     
     public static final EntityType<RitualBolt> RITUAL_BOLT = register(
         RITUAL_BOLT_KEY,
-        EntityType.Builder.of(RitualBolt::new, MobCategory.MISC).noLootTable().sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20)
+        EntityType.Builder.of(
+            (EntityType.EntityFactory<RitualBolt>) (a,b) -> new RitualBolt(b),
+            MobCategory.MISC
+        )
+            .noLootTable()
+            .sized(0.5F, 0.5F)
+            .eyeHeight(0.13F)
+            .clientTrackingRange(4)
+            .updateInterval(20)
     );
     
     private static <T extends Entity> EntityType<T> register(final ResourceKey<EntityType<?>> id, final EntityType.Builder<T> builder) {

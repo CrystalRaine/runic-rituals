@@ -19,7 +19,7 @@ public class Shrink extends ModifierRune {
     }
 
     @Override
-    public CastTrigger preformModification(CastingBlock castingBlock) {
+    public CastTrigger preformModification(CastingBlock castingBlock, boolean applySideEffects) {
         FormRune form = castingBlock.getForm();
         form.setRadius(form.getRadius() * 0.75f);
 

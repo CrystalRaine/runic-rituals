@@ -23,11 +23,11 @@ public class Electric extends ElementRune{
 
         BlockPos pos = position;
 
-        while (level.getBlockState(pos.below()).is(Blocks.AIR) && form.isPositionInVolume(pos)) {
+        while (level.getBlockState(pos.below()).is(Blocks.AIR) && form.isPositionInVolume(Vec3.atCenterOf(pos))) {
             pos = pos.below();
         }
 
-        if(form.isPositionInVolume(pos) && level.getBlockState(pos).is(Blocks.AIR) && !level.getBlockState(pos.below()).is(Blocks.AIR)) {
+        if(form.isPositionInVolume(Vec3.atCenterOf(pos)) && level.getBlockState(pos).is(Blocks.AIR) && !level.getBlockState(pos.below()).is(Blocks.AIR)) {
             return BASE_RUNE_MANA_COST * 100 * efficiency();
         }
 
@@ -44,11 +44,11 @@ public class Electric extends ElementRune{
 //        Drop to ground
         BlockPos pos = position;
 
-        while (level.getBlockState(pos.below()).is(Blocks.AIR) && form.isPositionInVolume(pos)) {
+        while (level.getBlockState(pos.below()).is(Blocks.AIR) && form.isPositionInVolume(Vec3.atCenterOf(pos))) {
             pos = pos.below();
         }
 
-        if(form.isPositionInVolume(pos) && level.getBlockState(pos).is(Blocks.AIR) && !level.getBlockState(pos.below()).is(Blocks.AIR)) {
+        if(form.isPositionInVolume(Vec3.atCenterOf(pos)) && level.getBlockState(pos).is(Blocks.AIR) && !level.getBlockState(pos.below()).is(Blocks.AIR)) {
             LightningBolt lightningBolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
             if(lightningBolt != null) {
                 lightningBolt.teleportTo(pos.getX(), pos.getY(), pos.getZ());

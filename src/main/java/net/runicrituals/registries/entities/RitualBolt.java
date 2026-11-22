@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -12,23 +13,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.runicrituals.RunicRituals;
 import net.runicrituals.logic.runes.enums.CastTrigger;
+import net.runicrituals.registries.RunicRitualsEntities;
 import net.runicrituals.registries.blocks.rune_slate.Runeslate;
 import net.runicrituals.registries.blocks.rune_slate.RuneslateEntity;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 public class RitualBolt extends Arrow {
     
     BlockPos triggerPos;
     
-    /**
-     * Access widened by fabric-transitive-access-wideners-v1 to accessible
-     *
-     * @param type
-     * @param level
-     */
-    public RitualBolt(EntityType<? extends Arrow> type, Level level) {
-        super(type, level);
+    public RitualBolt(Level level) {
+        super(RunicRitualsEntities.RITUAL_BOLT, level);
+    }
+    
+    public RitualBolt(Level level, LivingEntity owner, ItemStack firedFromWeapon) {
+        super(level, owner, new ItemStack(Items.AMETHYST_SHARD), firedFromWeapon);
     }
     
     @Override
@@ -53,15 +55,12 @@ public class RitualBolt extends Arrow {
     }
     
     private void hitEffect(Vec3 pos) {
-        
-//        level().explode(this, this.getX(), this.getY(), this.getZ(), 5, Level.ExplosionInteraction.TRIGGER);
-        
+        RunicRituals.LOGGER.info("Bolt Impacts");
         if(triggerPos == null) return;
-        
         RuneslateEntity rse = Runeslate.getBlockEntity(level(), triggerPos);
-        
         if(rse == null) return;
-        
+        if(rse.getAnchor() == null) return;
+//        level().explode(this.getOwner(), pos.x(), pos.y(), pos.z(), 5, Level.ExplosionInteraction.TNT);
         rse.getAnchor().triggerCastingBlock(CastTrigger.BOLT_HIT, triggerPos, pos);
     }
     

@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 import net.runicrituals.logic.runes.CastingBlock;
 import net.runicrituals.registries.RunicRitualsBlocks;
@@ -149,7 +150,11 @@ public class Matter extends ElementRune {
         if(level.getBlockState(pos).canBeReplaced()) {
             return false;
         }
-
+        
+        if(level.getBlockState(pos).getDestroySpeed(level, pos) < 0) {
+            return false;
+        }
+        
         for(int tryIndex = 0; tryIndex <= Math.min(intensity, intensityBlockTags.size()); tryIndex++) {
             if(!block.is(intensityBlockTags.get(tryIndex))) {
                 return true;

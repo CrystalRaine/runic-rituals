@@ -21,7 +21,7 @@ public class Bound extends ModifierRune {
     }
     
     @Override
-    public CastTrigger preformModification(CastingBlock castingBlock) {
+    public CastTrigger preformModification(CastingBlock castingBlock, boolean applySideEffects) {
 
         Vec3 pos = runeslateEntity.getPositionComponentPosition();
         Entity entity = runeslateEntity.getBoundEntityTarget();
@@ -29,7 +29,7 @@ public class Bound extends ModifierRune {
         if(pos != null) {
             castingBlock.getForm().setPosition(pos);
         }
-        castingBlock.getForm().setBoundEntity(entity);
+        castingBlock.setBoundEntity(entity);
 
         runeslateEntity.removeControlComponents();
         

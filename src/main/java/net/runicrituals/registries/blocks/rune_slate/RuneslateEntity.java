@@ -32,7 +32,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 
-import static net.runicrituals.logic.Util.blockPosToVec3;
+import static net.runicrituals.logic.util.Math.blockPosToVec3;
 
 public class RuneslateEntity extends BlockEntity {
 
@@ -42,6 +42,7 @@ public class RuneslateEntity extends BlockEntity {
     List<BlockPos> arguments = new ArrayList<>();
     BlockPos anchorPos = null;
     BlockPos prev = null;
+    int index = 0;
 
     List<TriggerTypeAndTime> pendingTriggerTimes = new ArrayList<>();
 
@@ -49,6 +50,12 @@ public class RuneslateEntity extends BlockEntity {
         super(RunicRitualsBlockEntities.RUNESLATE_BLOCK_ENTITY, worldPosition, blockState);
     }
 
+    public int getProceduralIndex() {
+        int i = index;
+        index++;
+        return i;
+    }
+    
     public RitualAnchorEntity getAnchor() {
         assert level != null;
         if(anchorPos == null) return null;
@@ -125,6 +132,7 @@ public class RuneslateEntity extends BlockEntity {
         if(prev != null) {
             output.putLong("previous", prev.asLong());
         }
+        output.putInt("iterationIndex", index);
         super.saveAdditional(output);
     }
 
@@ -147,6 +155,7 @@ public class RuneslateEntity extends BlockEntity {
         if(previous != null) {
             this.prev = BlockPos.of(previous);
         }
+        this.index = input.getIntOr("iterationIndex", 0);
     }
 
     @Override
@@ -226,8 +235,9 @@ public class RuneslateEntity extends BlockEntity {
     }
 
     public void delink() {
-        if(anchorPos == null) return;
-        getAnchor().delink();
+        RitualAnchorEntity rae = getAnchor();
+        if(rae == null) return;
+        rae.delink();
     }
 
     public List<BlockPos> getArguments() {

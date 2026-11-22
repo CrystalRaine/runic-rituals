@@ -2,7 +2,6 @@ package net.runicrituals.logic.runes.modifier;
 
 import net.runicrituals.logic.runes.CastingBlock;
 import net.runicrituals.logic.runes.enums.CastTrigger;
-import net.runicrituals.logic.runes.enums.RuneType;
 import net.runicrituals.logic.runes.form.FormRune;
 
 public class Grow extends ModifierRune {
@@ -19,7 +18,7 @@ public class Grow extends ModifierRune {
     }
 
     @Override
-    public CastTrigger preformModification(CastingBlock castingBlock) {
+    public CastTrigger preformModification(CastingBlock castingBlock, boolean applySideEffects) {
         FormRune form = castingBlock.getForm();
         form.setRadius(form.getRadius() * 1.25f);
 

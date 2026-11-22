@@ -2,6 +2,7 @@ package net.runicrituals.logic.runes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.runicrituals.RunicRituals;
@@ -13,6 +14,7 @@ import net.runicrituals.logic.runes.modifier.ModifierRune;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class CastingBlock implements Cloneable{
 
@@ -20,34 +22,16 @@ public class CastingBlock implements Cloneable{
     private FormRune form;
     private final List<ActionNode> actions = new ArrayList<>();
     public double intensity = 0;
-
-    private final List<BlockPos> targets = new ArrayList<>();
-    private int cursorPos = 0;
+    public boolean pulse = false;
+    String boundEntity;
+    ItemStack regulatingItem;
 
     public FormRune getForm() {
         return form;
     }
 
-    private void resetCursor() {
-        cursorPos = 0;
-    }
-
     private void resetIntensity() {
         intensity = RuneSequence.BASE_INTENSITY;
-    }
-
-    private BlockPos getTarget(FormRune form) {
-        if(cursorPos >= targets.size()) {
-            BlockPos targetBlock = form.getBlockTarget();
-            targets.add(targetBlock);
-            return targetBlock;
-        } else {
-            return targets.get(cursorPos);
-        }
-    }
-    
-    private void resetTargets(){
-        targets.clear();
     }
 
     public int runeCount() {
@@ -66,13 +50,15 @@ public class CastingBlock implements Cloneable{
 
     public RuneSequence.CastingBlockTrigger resolveModifiers() {
 
-        CastingBlock cloneTriggerBlock = this.clone();
-        for(ModifierRune modifierRune : modifierRunes) {
-            cloneTriggerBlock.modifierRunes.removeFirst();
-            CastTrigger triggerType = modifierRune.preformModification(this);
-            modifierRune.preformModification(cloneTriggerBlock);
+        while(!modifierRunes.isEmpty()) {
+            ModifierRune modifierRune = modifierRunes.removeFirst();
+            CastTrigger triggerType = modifierRune.preformModification(this, true);
             if(triggerType != null) {
-                return new RuneSequence.CastingBlockTrigger(triggerType, modifierRune.runeslateEntity.getBlockPos(), form.getPosition(), cloneTriggerBlock.toString().hashCode(), cloneTriggerBlock);
+                if(triggerType == CastTrigger.KILL_EXECUTION) {
+                    return new RuneSequence.CastingBlockTrigger(CastTrigger.KILL_EXECUTION, null, null, 0, null);
+                } else {
+                    return new RuneSequence.CastingBlockTrigger(triggerType, modifierRune.runeslateEntity.getBlockPos(), form.getPosition(), this.toString().hashCode(), this);
+                }
             }
         }
         return null;
@@ -89,7 +75,6 @@ public class CastingBlock implements Cloneable{
             // cursorPos, targets, and intensity shouldn't be necessary.
             // setting intensity & cursorPos anyway, since they are non-final, but the other is final sooo.
             clone.intensity = intensity;
-            clone.cursorPos = cursorPos;
             return clone;
         } catch (CloneNotSupportedException e) {
             throw new AssertionError();
@@ -127,7 +112,6 @@ public class CastingBlock implements Cloneable{
     public void cast(Level level) {
 
         resetIntensity();
-        resetCursor();
 
         // use reversed lists to keep consistent-clockwise order
         for(ActionNode actionNode : actions.reversed()) {
@@ -141,8 +125,11 @@ public class CastingBlock implements Cloneable{
                         }
                     }
                 } else {
-                    BlockPos targetBlock = getTarget(form);
-                    element.createParticle(level, targetBlock, actionNode.action);
+//                    this does not mess up the bijection since it's only client side, vs server side for action usages
+                    BlockPos targetBlock = form.getBlockTarget();
+                    if (targetBlock != null) {
+                        element.createParticle(level, targetBlock, actionNode.action);
+                    }
                 }
 
                 element.applyActionOnVolume(level, form, actionNode.action, this);
@@ -156,7 +143,6 @@ public class CastingBlock implements Cloneable{
                 }
             }
         }
-        resetTargets();
     }
 
     public void addAction(ActionRune action) {
@@ -198,6 +184,30 @@ public class CastingBlock implements Cloneable{
 
         return s.toString();
 
+    }
+    
+    public void setBoundEntity(Entity e) {
+        if(e == null) {
+            boundEntity = null;
+        } else {
+            boundEntity = e.getStringUUID();
+        }
+    }
+    
+    public Entity getBoundEntity() {
+        if(boundEntity == null) return null;
+        if(form == null) return null;
+        if(form.runeslateEntity == null) return null;
+        if(form.runeslateEntity.getLevel() == null) return null;
+        return form.runeslateEntity.getLevel().getEntity(UUID.fromString(boundEntity));
+    }
+    
+    public void setRegulatingItem(ItemStack itemStack) {
+        this.regulatingItem = itemStack;
+    }
+    
+    public ItemStack getRegulatingItem() {
+        return regulatingItem;
     }
 
     public boolean isUncastable() {

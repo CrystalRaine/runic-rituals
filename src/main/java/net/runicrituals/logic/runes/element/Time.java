@@ -48,21 +48,24 @@ public class Time extends ElementRune {
             case SACRIFICE -> {
                 Set<BlockPos> positions = new HashSet<>();
 
-                form.getAllNonAirBlocks()
-                    .forEach(b -> {
-                        if(level.getGameTime() % (block.intensity + 1) != 0) {
+                for(int i = 0; i < form.getContainedBlockCount(); i++) {
+                    // again, using weird property of pseudorandomBijection (called by getBlockTarget), since it is non-repeating over the number of contained blocks.
+                    BlockPos b = form.getBlockTarget();
+                    
+                    if(b != null) {
+                        if (level.getGameTime() % (block.intensity + 1) != 0) {
                             positions.add(new BlockPos(b.getX(), b.getY(), b.getZ()));
-
+                            
                             BlockEntity be = level.getBlockEntity(b);
                             if (be != null && !(be instanceof RuneslateEntity)) {
                                 ((BlockEntityAdditions) be).runic_rituals$setExtraTicks(-1);
                             }
                         }
-
+                        
                         LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(b.getX()), SectionPos.blockToSectionCoord(b.getZ()));
-                        ((LevelChunkAdditions)chunk).runic_rituals$setRandomTickDelay(b, 10000);
+                        ((LevelChunkAdditions) chunk).runic_rituals$setRandomTickDelay(b, 10000);
                     }
-                );
+                }
 
                 if(level.getGameTime() % (block.intensity + 1) != 0) {
 
@@ -72,16 +75,18 @@ public class Time extends ElementRune {
             }
             case MANIFEST -> {
                 Set<BlockPos> positions = new HashSet<>();
-
-                form.getAllNonAirBlocks()
-                    .forEach(b -> {
+                for(int i = 0; i < form.getContainedBlockCount(); i++) {
+                    BlockPos b = form.getBlockTarget();
+                    if(b != null) {
+                        
                         positions.add(new BlockPos(b.getX(), b.getY(), b.getZ()));
-
+                        
                         BlockEntity be = level.getBlockEntity(b);
-                        if(be != null && !(be instanceof RuneslateEntity)) {
-                            ((BlockEntityAdditions) be).runic_rituals$setExtraTicks((int)block.intensity);
+                        if (be != null && !(be instanceof RuneslateEntity)) {
+                            ((BlockEntityAdditions) be).runic_rituals$setExtraTicks((int) block.intensity);
                         }
-                    });
+                    }
+                }
 
                 modifyScheduledBlockTicks(level, positions, (int)(-1 * block.intensity));
                 modifyScheduledFluidTicks(level, positions, (int)(-1 * block.intensity));

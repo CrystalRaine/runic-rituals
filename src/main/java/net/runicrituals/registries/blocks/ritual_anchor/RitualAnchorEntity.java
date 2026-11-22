@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.runicrituals.RunicRituals;
 import net.runicrituals.logic.ManaStorageHandler;
 import net.runicrituals.logic.runes.RuneSequence;
 import net.runicrituals.logic.ManaStorage;
@@ -27,9 +29,8 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
-import static net.runicrituals.logic.Util.delta;
+import static net.runicrituals.logic.util.Math.delta;
 
 public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
     private static final int RITUAL_SIZE_MAX = 50;
@@ -62,7 +63,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
                 }
             }
 
-            blockEntity.sequence.run(level, blockEntity.mana, Vec3.atLowerCornerOf(pos));
+            blockEntity.sequence.run(level, blockEntity.mana, Vec3.atCenterOf(pos));
         } else {
             blockEntity.sequence = null;
         }
@@ -81,7 +82,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
         assert level != null;
 
         List<RuneslateEntity> delinkQueue = new ArrayList<>(chainStarts.stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
-
+        
         while(!delinkQueue.isEmpty()) {
             RuneslateEntity cursor = delinkQueue.removeFirst();
             delinkQueue.addAll(cursor.getArguments().stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
@@ -201,6 +202,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
     }
     
     public void triggerCastingBlock(CastTrigger castTrigger, BlockPos triggeringRSEPos, Vec3 overridePos) {
+        if(!linked) return;
         this.sequence.triggeredCastingBlockWithOverridePos(castTrigger, triggeringRSEPos, this.mana, this.level, overridePos);
     }
     
@@ -247,19 +249,19 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
         return mana;
     }
 
-    @Override
-    public void setRemoved() {
-        assert level != null;
-        if(level.isClientSide()) {
-
-            boolean isChunkUnloading = level.getBlockState(worldPosition).is(getBlockState().getBlock());
-
-            if(!isChunkUnloading) {
-                delink();
-            }
-        }
-        super.setRemoved();
-    }
+//    @Override
+//    public void setRemoved() {
+//        RunicRituals.LOGGER.info("Removing Anchor");
+//        assert level != null;
+//
+//        boolean isChunkUnloading = level.isStateAtPosition(worldPosition, state -> state.is(getBlockState().getBlock()));
+//
+//        if(!isChunkUnloading) {
+//            delink();
+//        }
+//
+//        super.setRemoved();
+//    }
 
     /* Save and Load */
     @Override

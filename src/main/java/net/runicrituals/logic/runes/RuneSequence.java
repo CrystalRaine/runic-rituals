@@ -22,13 +22,21 @@ public class RuneSequence {
 
     List<CastingBlock> castingBlocks = new ArrayList<>();
     List<CastingBlockTrigger> pendingTriggerBlocks = new ArrayList<>();
-
+    
+    /**
+     * Tries to apply the effect(s) from the CastingBlock given.
+     * @param castingBlock block to cast
+     * @param ritualPosition base center position of the ritual effect
+     * @param mana ManaStorageHandler to take/put mana to
+     * @param level Level context
+     */
     public void tryCastCastingBlock(CastingBlock castingBlock, Vec3 ritualPosition, ManaStorageHandler mana, Level level) {
         if(castingBlock.isUncastable()) return;
-
+        
         castingBlock.setLocation(ritualPosition);
+        CastingBlock cb = castingBlock.clone();
 
-        CastingBlockTrigger potentialTrigger = castingBlock.resolveModifiers();
+        CastingBlockTrigger potentialTrigger = cb.resolveModifiers();
 
         if(potentialTrigger != null && potentialTrigger.triggerType == CastTrigger.KILL_EXECUTION) return;
         
@@ -39,15 +47,16 @@ public class RuneSequence {
                     (!potentialTrigger.triggerType.allowedMultiTrigger() &&
                             pendingTriggerBlocks.stream().anyMatch(t-> t.hash == potentialTrigger.hash)
                     )
-            ) return;
+            ) {
+                return;
+            }
             pendingTriggerBlocks.add(potentialTrigger);
-            RunicRituals.LOGGER.info("Triggers: " + pendingTriggerBlocks.size());
             return;
         }
 
         double cost = 0;
         if(mana.applyManaValue(cost)) {
-            castingBlock.cast(level);
+            cb.cast(level);
         }
     }
 
@@ -128,17 +137,16 @@ public class RuneSequence {
         Optional<CastingBlockTrigger> cbt = pendingTriggerBlocks.stream().filter(b -> b.triggerType == castTrigger && b.triggerRSEPos.equals(triggeringRSEPos)).findFirst();
         
         if(cbt.isEmpty()) return;
+        RunicRituals.LOGGER.info("Triggering Bolt Effect");
         tryCastCastingBlock(cbt.get().castOnTrigger(), cbt.get().currentFormPos, mana, level);
         pendingTriggerBlocks.remove(cbt.get());
     }
     
     public void triggeredCastingBlockWithOverridePos(CastTrigger castTrigger, BlockPos triggeringRSEPos, ManaStorageHandler mana, Level level, Vec3 overridePos) {
-        // new pendingTriggerBlock entries can be added as we go through these, but shouldn't ever be removed during execution.
-        // additionally, we don't care about trying to process those new blocks (for a couple of reasons really),
-        // so we snapshot the filtered ones we should process, then process those
         Optional<CastingBlockTrigger> cbt = pendingTriggerBlocks.stream().filter(b -> b.triggerType == castTrigger && b.triggerRSEPos.equals(triggeringRSEPos)).findFirst();
         
         if(cbt.isEmpty()) return;
+        RunicRituals.LOGGER.info("Triggering Bolt Effect");
         tryCastCastingBlock(cbt.get().castOnTrigger(), overridePos, mana, level);
         pendingTriggerBlocks.remove(cbt.get());
     }

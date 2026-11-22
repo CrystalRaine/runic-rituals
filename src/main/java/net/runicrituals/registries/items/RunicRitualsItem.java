@@ -11,9 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.runicrituals.RunicRituals;
 import net.runicrituals.data_generation.RunicRitualsBlockTagProvider;
-import net.runicrituals.logic.runes.enums.CastTrigger;
 import net.runicrituals.logic.runes.enums.RuneSymbol;
 import net.runicrituals.registries.blocks.rune_slate.Runeslate;
 import net.runicrituals.registries.blocks.rune_slate.RuneslateEntity;
@@ -25,7 +23,6 @@ import org.jspecify.annotations.NonNull;
 import java.util.Objects;
 import java.util.UUID;
 
-import static net.runicrituals.logic.Util.vec3ToBlockPosition;
 import static net.runicrituals.registries.server_only.RunicRitualsComponents.ACTIVE_ITEM;
 
 public class RunicRitualsItem extends Item {
