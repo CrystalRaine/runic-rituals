@@ -60,8 +60,7 @@ public class RitualBolt extends Arrow {
         RuneslateEntity rse = Runeslate.getBlockEntity(level(), triggerPos);
         if(rse == null) return;
         if(rse.getAnchor() == null) return;
-//        level().explode(this.getOwner(), pos.x(), pos.y(), pos.z(), 5, Level.ExplosionInteraction.TNT);
-        rse.getAnchor().triggerCastingBlock(CastTrigger.BOLT_HIT, triggerPos, pos);
+//        rse.getAnchor().triggerCastingBlock(CastTrigger.BOLT_HIT, triggerPos, pos);
     }
     
     @Override

@@ -11,7 +11,7 @@ public class Sheet extends FormRune {
      */
     @Override
     public AABB getAABB() {
-        Vec3 min = actionLocation.add(-radius, -1, -radius);
+        Vec3 min = actionLocation.add(-radius, -2, -radius);
         Vec3 max = actionLocation.add(radius + 1, 0, radius + 1);
         return new AABB(min, max);
     }

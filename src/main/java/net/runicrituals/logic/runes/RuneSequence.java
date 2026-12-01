@@ -70,7 +70,7 @@ public class RuneSequence {
 
         List<Rune> runes = runeData
                 .stream()
-                .map(Rune::create)
+                .map(RuneslateEntity::getRune)
                 .toList();
 
         castingBlocks = new ArrayList<>();

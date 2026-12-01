@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.runicrituals.logic.runes.Rune;
 import net.runicrituals.logic.runes.enums.CastTrigger;
 import net.runicrituals.logic.runes.enums.RuneSymbol;
 import net.runicrituals.logic.runes.enums.RuneType;
@@ -39,7 +40,7 @@ public class RuneslateEntity extends BlockEntity {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     boolean linked = false;
-    List<BlockPos> arguments = new ArrayList<>();
+    List<BlockPos> nextSlates = new ArrayList<>();
     BlockPos anchorPos = null;
     BlockPos prev = null;
     int index = 0;
@@ -62,8 +63,8 @@ public class RuneslateEntity extends BlockEntity {
         return RitualAnchor.getBlockEntity(level, anchorPos);
     }
 
-    public void addArgument(RuneslateEntity rse) {
-        arguments.add(rse.getBlockPos());
+    public void addNextSlate(RuneslateEntity rse) {
+        nextSlates.add(rse.getBlockPos());
     }
 
     public void setAnchor(RitualAnchorEntity rse) {
@@ -88,10 +89,10 @@ public class RuneslateEntity extends BlockEntity {
             if(getAnchor() != null && !isChunkUnloading) {
                 getAnchor().delink();
 
-                List<RuneslateEntity> delinkQueue = new ArrayList<>(arguments.stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
+                List<RuneslateEntity> delinkQueue = new ArrayList<>(nextSlates.stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
                 while(!delinkQueue.isEmpty()) {
                     RuneslateEntity cursor = delinkQueue.removeFirst();
-                    delinkQueue.addAll(cursor.getArguments().stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
+                    delinkQueue.addAll(cursor.getNextSlates().stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
                     cursor.clearOutData();
                 }
             }
@@ -110,6 +111,10 @@ public class RuneslateEntity extends BlockEntity {
         }
         return null;
     }
+    
+    public Rune getRune() {
+        return Rune.create(this);
+    }
 
     public RuneType getSymbolType() {
         return getSlateSymbol().getRuneType();
@@ -119,7 +124,7 @@ public class RuneslateEntity extends BlockEntity {
     protected void saveAdditional(@NonNull ValueOutput output) {
         output.putBoolean("isLinked", linked);
 
-        long[] primitiveLongArray = arguments.stream()
+        long[] primitiveLongArray = nextSlates.stream()
                 .map(BlockPos::asLong)
                 .mapToLong(Long::longValue)
                 .toArray();
@@ -146,7 +151,7 @@ public class RuneslateEntity extends BlockEntity {
 
         long[] primitiveArray = input.getOptionalLongArray("argumentArray").orElse(new long[]{});
         for(long i : primitiveArray) {
-            arguments.add(BlockPos.of(i));
+            nextSlates.add(BlockPos.of(i));
         }
 
         if(anchor != null) {
@@ -196,26 +201,9 @@ public class RuneslateEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos blockPos, BlockState blockState, RuneslateEntity runeslateEntity) {
         if(level.getGameTime() % 5 == 0 && runeslateEntity.isLinked()) {
-            for (BlockPos bp : runeslateEntity.arguments) {
+            for (BlockPos bp : runeslateEntity.nextSlates) {
                 runeslateEntity.createParticle(bp);
             }
-        }
-
-        if(!runeslateEntity.pendingTriggerTimes.isEmpty() && runeslateEntity.getAnchor() != null) {
-            long gameTime = level.getGameTime();
-            List<TriggerTypeAndTime> triggers = runeslateEntity.pendingTriggerTimes
-                    .stream()
-                    .filter(ttt-> ttt.triggerTime == gameTime)
-                    .toList();
-
-            triggers
-                    .forEach(ttt-> runeslateEntity.getAnchor().triggerCastingBlock(ttt.type, blockPos));
-
-            runeslateEntity.pendingTriggerTimes = new ArrayList<>(runeslateEntity.pendingTriggerTimes
-                    .stream()
-                    .filter(ttt-> ttt.triggerTime != gameTime)
-                    .toList()
-            );
         }
     }
 
@@ -240,13 +228,13 @@ public class RuneslateEntity extends BlockEntity {
         rae.delink();
     }
 
-    public List<BlockPos> getArguments() {
-        return arguments;
+    public List<BlockPos> getNextSlates() {
+        return nextSlates;
     }
 
     public void clearOutData() {
         linked = false;
-        arguments = new ArrayList<>();
+        nextSlates = new ArrayList<>();
         anchorPos = null;
         prev = null;
 

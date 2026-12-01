@@ -62,7 +62,6 @@ public abstract class FormRune extends Rune implements Cloneable{
         
         BlockPos ret;
         BlockPos random;
-        int iter = 0;
         do {
             Vec3i prb = pseudorandomBijection(AABBXSize, AABBYSize, AABBZSize, (int) pos.asLong(), runeslateEntity.getProceduralIndex());
             if(prb == null) return null;
@@ -70,10 +69,9 @@ public abstract class FormRune extends Rune implements Cloneable{
             random = new BlockPos(prb);
             ret = random.offset(BlockPos.containing(aabb.getMinPosition()));
             
-            iter++;
             // so long as isPositionInVolume contains at least one point, this *is* deterministic, and is guaranteed to hit eventually since pseudorandomBijection hits all points in volume before repeating.
             // if aabb is smaller than 1 block / doesn't contain any blocks, simply return 0,0,0.
-        } while (iter < 5 && !isPositionInVolume(Vec3.atLowerCornerWithOffset(ret,0.90f,0.90f,0.90f)));// && !(random.getX() == 0 && random.getY() == 0 && random.getZ() == 0));
+        } while (!isPositionInVolume(Vec3.atLowerCornerWithOffset(ret,0,0,0)));// && !(random.getX() == 0 && random.getY() == 0 && random.getZ() == 0));
         return ret;
     }
     
@@ -109,7 +107,7 @@ public abstract class FormRune extends Rune implements Cloneable{
     }
 
     public Vec3 getPosition() {
-        return actionLocation;
+        return actionLocation.add(new Vec3(0,-1,0));
     }
 
     @Override
@@ -126,7 +124,6 @@ public abstract class FormRune extends Rune implements Cloneable{
     
     public int getContainedBlockCount() {
         AABB aabb = getAABB();
-        
         return (int) (aabb.getXsize() * aabb.getYsize() * aabb.getZsize());
     }
 }

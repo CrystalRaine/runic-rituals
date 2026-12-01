@@ -7,7 +7,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -15,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.runicrituals.RunicRituals;
 import net.runicrituals.logic.ManaStorageHandler;
 import net.runicrituals.logic.runes.RuneSequence;
 import net.runicrituals.logic.ManaStorage;
@@ -47,21 +45,14 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState ignoredState, RitualAnchorEntity blockEntity) {
-//        Try to build the sequence 1x per second.
         if(blockEntity.sequence == null && level.getGameTime() % 20 == 0 && blockEntity.linked) {
             blockEntity.sequence = blockEntity.assembleSequence();
         }
-
+        
 //        if the sequence is incomplete or unbuilt, set sequence to null to be rebuilt 1s later.
 //        otherwise, run the sequence / show active particles.
         if(blockEntity.sequence != null && blockEntity.sequence.size() == blockEntity.runeChainSize) {
-            if (level.isClientSide() && blockEntity.isLinked() && level.getGameTime() % 5 == 0) {
-                blockEntity.createParticle();
-
-                for (BlockPos chainStart : blockEntity.chainStarts) {
-                    blockEntity.createParticle(chainStart);
-                }
-            }
+            blockEntity.createAnchorParticles();
 
             blockEntity.sequence.run(level, blockEntity.mana, Vec3.atCenterOf(pos));
         } else {
@@ -85,7 +76,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
         
         while(!delinkQueue.isEmpty()) {
             RuneslateEntity cursor = delinkQueue.removeFirst();
-            delinkQueue.addAll(cursor.getArguments().stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
+            delinkQueue.addAll(cursor.getNextSlates().stream().map(p -> Runeslate.getBlockEntity(level, p)).filter(Objects::nonNull).toList());
             cursor.clearOutData();
         }
 
@@ -116,7 +107,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
             if(rse == null) continue;
 
             runeslates.add(rse);
-            runeslateStack.addAll(rse.getArguments());
+            runeslateStack.addAll(rse.getNextSlates());
         }
 
         seq.createCastingBlocks(level, runeslates);
@@ -166,7 +157,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
                             || rsePrev == rse
                             || !(
                                 rsePrev == null
-                                || rsePrev.getArguments().size() < rsePrev.getSymbolType().getChildCountMax()
+                                || rsePrev.getNextSlates().size() < rsePrev.getSymbolType().getChildCountMax()
                             )
                     ) {
                         break inner;
@@ -175,7 +166,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
                     if(rsePrev == null) {
                         chainStarts.add(checkPos);
                     } else {
-                        rsePrev.addArgument(rse);
+                        rsePrev.addNextSlate(rse);
                     }
                     rse.setAnchor(this);
                     rse.setLinked();
@@ -197,39 +188,45 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
         }
     }
     
-    public void triggerCastingBlock(CastTrigger castTrigger, BlockPos triggeringRSEPos) {
-        this.sequence.triggeredCastingBlock(castTrigger, triggeringRSEPos, this.mana, this.level);
-    }
-    
-    public void triggerCastingBlock(CastTrigger castTrigger, BlockPos triggeringRSEPos, Vec3 overridePos) {
-        if(!linked) return;
-        this.sequence.triggeredCastingBlockWithOverridePos(castTrigger, triggeringRSEPos, this.mana, this.level, overridePos);
-    }
-    
     private static int sign(double i) {
         return Double.compare(i, 0);
     }
 
+    public void createAnchorParticles() {
+        assert level != null;
+        if (level.isClientSide() && isLinked()) {
+            createParticle();
+            
+            for (BlockPos chainStart : chainStarts) {
+                createParticle(chainStart);
+            }
+        }
+    }
+    
     public void createParticle() {
         assert level != null;
-        BlockPos pos = this.getBlockPos();
+        
+        if(level.getGameTime() % 5 == 0) {
+            BlockPos pos = this.getBlockPos();
 
-        level.addParticle(
-            ParticleTypes.COPPER_FIRE_FLAME,
-            pos.getX() + 0.5f,
-            pos.getY() + 0.5f,
-            pos.getZ() + 0.5f,
-            0,
-            0.03f,
-            0
-        );
+            level.addParticle(
+                ParticleTypes.COPPER_FIRE_FLAME,
+                pos.getX() + 0.5f,
+                pos.getY() + 0.5f,
+                pos.getZ() + 0.5f,
+                0,
+                0.03f,
+                0
+            );
+        }
     }
 
     public void createParticle(BlockPos toward) {
         double speed = 15f;
         assert level != null;
-
-        level.addParticle(
+        if(level.getGameTime() % 5 == 0) {
+            
+            level.addParticle(
                 ParticleTypes.COPPER_FIRE_FLAME,
                 getBlockPos().getX() + 0.5f,
                 getBlockPos().getY() + 0.1f,
@@ -237,7 +234,8 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
                 -(getBlockPos().getX() - toward.getX()) / speed,
                 -(getBlockPos().getY() - toward.getY()) / speed,
                 -(getBlockPos().getZ() - toward.getZ()) / speed
-        );
+            );
+        }
     }
 
     public Object getRitualSize() {
@@ -248,20 +246,6 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
     public ManaStorageHandler getMana() {
         return mana;
     }
-
-//    @Override
-//    public void setRemoved() {
-//        RunicRituals.LOGGER.info("Removing Anchor");
-//        assert level != null;
-//
-//        boolean isChunkUnloading = level.isStateAtPosition(worldPosition, state -> state.is(getBlockState().getBlock()));
-//
-//        if(!isChunkUnloading) {
-//            delink();
-//        }
-//
-//        super.setRemoved();
-//    }
 
     /* Save and Load */
     @Override
