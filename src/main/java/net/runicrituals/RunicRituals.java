@@ -24,6 +24,8 @@ public class RunicRituals implements ModInitializer {
 		RunicRitualsRecipes.registerRecipes();
 		RunicRitualsDamageTypes.registerDamageTypes();
 		RunicRitualsComponents.registerComponents();
+		RunicRitualsEntities.registerEntities();
+		RunicRitualsBlockBreakEvents.registerBlockBreakEvents();
 	}
 
 	public static Identifier id(String path) {

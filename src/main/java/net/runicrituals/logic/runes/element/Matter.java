@@ -6,7 +6,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -15,8 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
-import net.runicrituals.RunicRituals;
 import net.runicrituals.logic.runes.CastingBlock;
 import net.runicrituals.registries.RunicRitualsBlocks;
 import net.runicrituals.logic.runes.action.ActionRune;
@@ -151,7 +150,11 @@ public class Matter extends ElementRune {
         if(level.getBlockState(pos).canBeReplaced()) {
             return false;
         }
-
+        
+        if(level.getBlockState(pos).getDestroySpeed(level, pos) < 0) {
+            return false;
+        }
+        
         for(int tryIndex = 0; tryIndex <= Math.min(intensity, intensityBlockTags.size()); tryIndex++) {
             if(!block.is(intensityBlockTags.get(tryIndex))) {
                 return true;

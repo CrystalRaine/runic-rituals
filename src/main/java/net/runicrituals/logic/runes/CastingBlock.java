@@ -2,45 +2,36 @@ package net.runicrituals.logic.runes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.runicrituals.RunicRituals;
 import net.runicrituals.logic.runes.action.ActionRune;
 import net.runicrituals.logic.runes.element.ElementRune;
+import net.runicrituals.logic.runes.enums.CastTrigger;
 import net.runicrituals.logic.runes.form.FormRune;
-import net.runicrituals.logic.runes.form_modifier.ModifierRune;
-import net.runicrituals.logic.runes.position_modifier.PositionModifierRune;
+import net.runicrituals.logic.runes.modifier.ModifierRune;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-public class CastingBlock {
+public class CastingBlock implements Cloneable{
 
-    private List<ModifierRune> formModifiers = new ArrayList<>();
-    private List<PositionModifierRune> positionModifiers = new ArrayList<>();
-    private final FormRune form;
+    private List<ModifierRune> modifierRunes = new ArrayList<>();
+    private FormRune form;
     private final List<ActionNode> actions = new ArrayList<>();
     public double intensity = 0;
+    public boolean pulse = false;
+    String boundEntity;
+    ItemStack regulatingItem;
 
-    private final List<BlockPos> targets = new ArrayList<>();
-    private int cursorPos = 0;
-    private void resetCursor() {
-        cursorPos = 0;
+    public FormRune getForm() {
+        return form;
     }
+
     private void resetIntensity() {
         intensity = RuneSequence.BASE_INTENSITY;
-    }
-
-    private BlockPos getTarget(FormRune form) {
-        if(cursorPos >= targets.size()) {
-            BlockPos targetBlock = form.getBlockTarget();
-            targets.add(targetBlock);
-            return targetBlock;
-        } else {
-            return targets.get(cursorPos);
-        }
-    }
-    
-    private void resetTargets(){
-        targets.clear();
     }
 
     public int runeCount() {
@@ -48,7 +39,7 @@ public class CastingBlock {
         int count = 0;
 
         count += (form == null ? 0 : 1); // form exists
-        count += formModifiers.size();   // modifier count
+        count += modifierRunes.size();   // modifier count
 
         for(ActionNode action : actions) { // count up actions and elements
             count += action.count();
@@ -57,8 +48,41 @@ public class CastingBlock {
         return count;
     }
 
-    public void setLocation(BlockPos actionLocation) {
-        form.setPosition(actionLocation);
+    public RuneSequence.CastingBlockTrigger resolveModifiers() {
+
+        while(!modifierRunes.isEmpty()) {
+            ModifierRune modifierRune = modifierRunes.removeFirst();
+            CastTrigger triggerType = modifierRune.preformModification(this, true);
+            if(triggerType != null) {
+                if(triggerType == CastTrigger.KILL_EXECUTION) {
+                    return new RuneSequence.CastingBlockTrigger(CastTrigger.KILL_EXECUTION, null, null, 0, null);
+                } else {
+                    return new RuneSequence.CastingBlockTrigger(triggerType, modifierRune.runeslateEntity.getBlockPos(), form.getPosition(), this.toString().hashCode(), this);
+                }
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public CastingBlock clone() {
+        try {
+            CastingBlock clone = (CastingBlock) super.clone();
+
+            clone.modifierRunes = new ArrayList<>(modifierRunes); // modifierRunes are same object, but list is not.
+            clone.form = form.clone();
+
+            // cursorPos, targets, and intensity shouldn't be necessary.
+            // setting intensity & cursorPos anyway, since they are non-final, but the other is final sooo.
+            clone.intensity = intensity;
+            return clone;
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
+    }
+
+    public void setLocation(Vec3 ritualPosition) {
+        form.setPosition(ritualPosition);
     }
 
     private static class ActionNode {
@@ -77,73 +101,17 @@ public class CastingBlock {
         this.form = form;
     }
 
-    public void setFormModifiers(List<ModifierRune> formModifiers) {
-        this.formModifiers = formModifiers;
-    }
-    public void setPositionModifiers(List<PositionModifierRune> positionModifiers) {
-        this.positionModifiers = positionModifiers;
-    }
-
-    public void applyModifiers(BlockPos overridePos) {
-        applyFormModifiers();
-        applyPositionModifiers(overridePos);
-    }
-
-    private void applyPositionModifiers(BlockPos pos) {
-        if(pos == null) return;
-
-        for(PositionModifierRune pmr : positionModifiers) {
-            BlockPos updatePos = pmr.getOverridePosition(pos);
-            if(updatePos == null) return;
-            setLocation(updatePos);
-        }
-    }
-
-    private void applyFormModifiers() {
-        form.setDefaultRadius();
-        for(ModifierRune modifier : formModifiers) {
-            modifier.applyModification(form);
-        }
+    public void setModifierRunes(List<ModifierRune> modifierRunes) {
+        this.modifierRunes = modifierRunes;
     }
 
     public double proposeManaCost(Level level) {
-        if(this.isUncastable()) return Double.POSITIVE_INFINITY;
-
-        double actionCostSum = 0;
-        resetIntensity();
-        resetCursor();
-
-        for(ActionNode actionNode : actions) {
-            double elementSetCost = 0;
-            for (ElementRune element : actionNode.elements) {
-                if(!level.isClientSide()) {
-                    for (int i = 0; i < intensity; i++) {
-                        BlockPos targetBlock = getTarget(form);
-
-                        if (targetBlock != null) {
-                            elementSetCost += element.proposeCostForBlock(level, form, targetBlock, actionNode.action, this);
-                        }
-                    }
-                }
-
-                elementSetCost += element.proposeCostForIntensityChange(actionNode.action, this);
-                intensity = element.updateIntensity(actionNode.action, intensity);
-
-                List<Entity> selectedEntities = form.getTargetEntities();
-                for (Entity e : selectedEntities) {
-                    elementSetCost += element.proposeCostForEntity(level, e, actionNode.action, this);
-                }
-            }
-            actionCostSum += actionNode.action.applyEfficiencyToCost(elementSetCost);
-        }
-
-        return this.form.applyEfficiencyToCost(actionCostSum);
+        return 0;
     }
 
     public void cast(Level level) {
 
         resetIntensity();
-        resetCursor();
 
         // use reversed lists to keep consistent-clockwise order
         for(ActionNode actionNode : actions.reversed()) {
@@ -157,8 +125,11 @@ public class CastingBlock {
                         }
                     }
                 } else {
-                    BlockPos targetBlock = getTarget(form);
-                    element.createParticle(level, targetBlock, actionNode.action);
+//                    this does not mess up the bijection since it's only client side, vs server side for action usages
+                    BlockPos targetBlock = form.getBlockTarget();
+                    if (targetBlock != null) {
+                        element.createParticle(level, targetBlock, actionNode.action);
+                    }
                 }
 
                 element.applyActionOnVolume(level, form, actionNode.action, this);
@@ -172,7 +143,6 @@ public class CastingBlock {
                 }
             }
         }
-        resetTargets();
     }
 
     public void addAction(ActionRune action) {
@@ -197,7 +167,13 @@ public class CastingBlock {
 
     @Override
     public String toString() {
-        StringBuilder s = new StringBuilder(formName() + ": ");
+        StringBuilder s = new StringBuilder();
+
+        for(ModifierRune m : modifierRunes) {
+            s.append(m.toString()).append(" ");
+        }
+
+        s.append("| ").append(formName()).append(": ");
         for(ActionNode an : actions.reversed()) {
             s.append(an.action.toString()).append(" [ ");
             for(ElementRune e : an.elements.reversed()) {
@@ -208,6 +184,30 @@ public class CastingBlock {
 
         return s.toString();
 
+    }
+    
+    public void setBoundEntity(Entity e) {
+        if(e == null) {
+            boundEntity = null;
+        } else {
+            boundEntity = e.getStringUUID();
+        }
+    }
+    
+    public Entity getBoundEntity() {
+        if(boundEntity == null) return null;
+        if(form == null) return null;
+        if(form.runeslateEntity == null) return null;
+        if(form.runeslateEntity.getLevel() == null) return null;
+        return form.runeslateEntity.getLevel().getEntity(UUID.fromString(boundEntity));
+    }
+    
+    public void setRegulatingItem(ItemStack itemStack) {
+        this.regulatingItem = itemStack;
+    }
+    
+    public ItemStack getRegulatingItem() {
+        return regulatingItem;
     }
 
     public boolean isUncastable() {

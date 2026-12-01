@@ -8,24 +8,12 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static net.runicrituals.logic.Util.blockPosToVec3;
-
 public class Dome extends FormRune {
 
     @Override
-    public List<Entity> getTargetEntities() {
-        return level.getEntities(null, getAABB()).stream().filter(e -> e.position().distanceToSqr(blockPosToVec3(actionLocation).add(0.5,1,0.5)) < ((radius + 0.5) * (radius + 0.5))).toList();
-    }
-
-    @Override
-    public Stream<BlockPos> getAllBlocks() {
-        return super.getAllBlocks().filter(b -> b.distToCenterSqr(blockPosToVec3(actionLocation).add(0.5,0.5,0.5)) < ((radius + 0.5) * (radius + 0.5)));
-    }
-
-    @Override
     public AABB getAABB() {
-        Vec3 min = blockPosToVec3(actionLocation.offset((int) -radius, 0, (int) -radius));
-        Vec3 max = blockPosToVec3(actionLocation.offset((int) radius, (int) radius, (int) radius));
+        Vec3 min = actionLocation.add((int) -radius, -1, (int) -radius);
+        Vec3 max = actionLocation.add((int) radius + 1, (int) radius, (int) radius + 1);
         return new AABB(min, max);
     }
 
@@ -37,5 +25,10 @@ public class Dome extends FormRune {
     @Override
     public double applyEfficiencyToCost(double cost) {
         return cost * efficiency();
+    }
+    
+    @Override
+    public boolean isPositionInVolume(Vec3 pos) {
+        return getAABB().contains(pos) && getPosition().distanceTo(pos) <= radius;
     }
 }
