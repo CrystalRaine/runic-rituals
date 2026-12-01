@@ -137,7 +137,7 @@ public class RitualAnchorEntity extends BlockEntity implements ManaStorage {
             }
 
             // Elegant little loop I found https://www.reddit.com/r/adventofcode/comments/1qhewn6/rotating_between_eight_directions/
-            // that rotates around the 8 cardinal + intercardinal directions (counterclockwise)
+            // that rotates around the 8 cardinal + intercardinal directions (clockwise)
             // note i want the rotation for consistent linking behavior, or I'd use nested x/y -1 -> 1 loops for clarity
             for (int i = 0, x = delta.getX(), z = delta.getZ(); i < 8; i++) {
 
